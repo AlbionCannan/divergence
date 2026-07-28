@@ -33,15 +33,55 @@ one flagship scenario (England wins in 1453). This is deliberate. See
    over a static alt-history essay is that uncertainty is visible and
    inspectable, not smoothed over.
 
-4. **Map data is the hard part, not the frontend.** `data/regions-1453.json`
-   currently uses rough bounding-box geometry as a placeholder — it is NOT
-   historically accurate and should be treated as a known gap, not
-   forgotten technical debt. Before treating any region's borders as
-   "done," check them against an actual historical atlas source. Historical
-   borders were frequently contested, feudal rather than national, and
-   claimed-vs-administered are often two different things — don't
-   collapse that nuance into one clean polygon per polity unless a source
-   genuinely supports it.
+4. **The base map is real historical geometry, fetched live — not a
+   placeholder anymore.** `lib/historicalBasemaps.ts` +
+   `app/api/historical-map/route.ts` pull actual border snapshots from the
+   open `aourednik/historical-basemaps` dataset
+   (github.com/aourednik/historical-basemaps) for whichever year the
+   timeline sits on, and crossfade between the two nearest available
+   snapshot years (currently 1300/1400/1492/1500/1530/1600/1650/1700) to
+   animate smoothly instead of jump-cutting. That crossfade is a
+   stylization, not a literal geometric morph — don't present it as more
+   precise than it is, and historical borders were frequently contested,
+   feudal rather than national, or claimed-vs-administered differently —
+   this dataset simplifies that, same as any small-scale historical atlas
+   would. `data/regions-1453.json` is now only the **alt-history overlay**:
+   the handful of polities a scenario actually diverges (England, French
+   France, Burgundy, etc.), drawn on top of the real base map with a
+   distinct gold-dashed style so simulated territory is never visually
+   confused with the real historical record underneath it. If you extend
+   the simulated period, verify new snapshot years actually exist in the
+   dataset before adding them to `AVAILABLE_YEARS` — don't assume. Keep the
+   on-map attribution credit visible; it's an open, volunteer-maintained
+   dataset and several other public apps rely on the same courtesy.
+
+## Basemap strategy
+
+The map now renders a real, live tile basemap (CartoDB Dark Matter — free,
+no API key, already tonally close to the ink/brass palette) via
+`components/HistoryMap.tsx`. This basemap always shows present-day (2026)
+geography — it is the anchor we work backward from, not something that
+changes per year.
+
+The plan going forward:
+- Historical polity borders (`data/regions-1453.json` and future years)
+  render as a translucent GeoJSON overlay *on top of* this basemap, not as
+  a replacement for it. That's why polity fill opacity was dropped to 0.32
+  and given a brass stroke — they should read as a historical layer over
+  the real map, not as opaque shapes floating on black.
+- As the timeline scrubs backward from 2026, the intent is to fade the
+  modern basemap's political detail down (CartoDB's tiles don't literally
+  change by year, so "backward" motion comes from the GeoJSON overlay
+  taking over more of the visual weight — borders becoming more prominent,
+  modern country lines becoming less relevant) rather than trying to swap
+  basemap tiles per year, which no free provider supports.
+- If a genuinely different look is wanted later (e.g. an aged-paper /
+  parchment aesthetic instead of a dark modern map), swap the single
+  `BASEMAP_URL` constant in `HistoryMap.tsx` — don't restructure the
+  component around it.
+- `showBasemap` prop exists on `HistoryMap` so the basemap can be toggled
+  off later if a fully-illustrated/parchment mode is built as an alternate
+  view.
 
 ## Historical & product guardrails
 

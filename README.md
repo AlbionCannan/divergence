@@ -56,25 +56,43 @@ git push -u origin main
 
 ```
 app/
-  page.tsx              — main screen: map + timeline + panels
-  api/simulate/route.ts — server route calling the Anthropic API
+  page.tsx                    — main screen: map + timeline + panels
+  api/simulate/route.ts       — server route calling the Anthropic API
+  api/historical-map/route.ts — server route serving real historical border
+                                 snapshots (bracketed + cropped) for a given year
   layout.tsx, globals.css
 components/
-  HistoryMap.tsx         — Leaflet map with GeoJSON polity overlays
+  HistoryMap.tsx         — Leaflet map: real historical basemap (crossfaded
+                            between snapshot years) + the alt-history overlay
   Timeline.tsx            — bottom scrubber with century ticks
   InterventionPanel.tsx   — left rail: prompt input + interpreted statement
   ConsequenceStream.tsx   — right rail: causal chain + branch probabilities
 lib/
-  types.ts     — WorldState / ConsequenceEvent / Branch shapes
-  anthropic.ts — model call + zod schema validation
+  types.ts               — WorldState / ConsequenceEvent / Branch shapes
+  anthropic.ts            — model call + zod schema validation
+  historicalBasemaps.ts   — fetches/crops real border data from the open
+                            aourednik/historical-basemaps dataset, picks
+                            snapshot years to crossfade, generates a
+                            consistent color palette per region name
 data/
-  regions-1453.json               — placeholder GeoJSON polity geometry
+  regions-1453.json               — the alt-history overlay: only the
+                                     polities this scenario actually diverges
   scenario-1453-england-wins.json — seed scenario + fallback consequence chain
 CLAUDE.md — architecture rules, guardrails, and phased build plan
 ```
 
+## Historical map credit
+
+The base map's real borders come from the open
+[aourednik/historical-basemaps](https://github.com/aourednik/historical-basemaps)
+project — a volunteer-maintained dataset of georeferenced world borders at
+many historical years. It's fetched live (see
+`app/api/historical-map/route.ts`), not bundled, so it stays attributed and
+up to date with any corrections upstream.
+
 ## Known gaps (see `CLAUDE.md` for detail)
 
-- Map geometry is rough placeholder boxes, not sourced historical borders.
+- The crossfade between snapshot years is a visual stylization (opacity
+  blending), not a literal geometric border morph.
 - Only one scenario is wired up end-to-end.
 - No persistence yet (no database) — every session starts from the seed.
