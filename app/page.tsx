@@ -34,8 +34,9 @@ export default function Home() {
     seed.events as ConsequenceEvent[]
   );
   const [branches, setBranches] = useState<Branch[]>(
-    seed.branches.map((b, i) => ({ id: `seed-${i}`, ...b })) as Branch[]
-  );
+  seed.branches as Branch[]
+);
+  
   const [selectedPolity, setSelectedPolity] = useState<Polity | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
